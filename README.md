@@ -45,6 +45,39 @@ Both SDK paths must be absolute. The plugin SDK notices must be in
 
 The GitLab repository push-mirrors to `https://github.com/aegorsuch/weartak-plugin-openvpn`.
 
+### Versioning
+
+CI builds use versionCode `1 * 10000 + CI_PIPELINE_IID` and versionName
+`1.0.0-p<IID>+<short sha>`, so every pipeline APK upgrades in place. IIDs must be
+between 1 and 9999; increase the base version before this range is exhausted.
+Local builds use `1` / `1.0.0`. The host only displays the plugin versionName.
+
+### Rolling GitHub release
+
+After all earlier jobs pass on a protected `main` push, `publish_github_main` runs
+`ci/publish_github_release.py` (same model as MOPP/LACE/Sextant). It publishes the
+verified `signed_default_branch_build` APK to the GitHub mirror release
+**TAK.gov Forge CI/CD Pipeline Release (<version>)** on the fixed tag
+`TAK.gov-Forge-CI-CD-Pipeline-Release`, as `WearTAK-Plugin-OpenVPN-<version>-p<IID>.apk`.
+The release is not a prerelease and does not request GitHub's "Latest" flag.
+
+- The script re-checks the protected-main gates and uploads only the APK that matches
+  `verified-apk.sha256` and the release `output-metadata.json`.
+- It re-downloads the upload and checks size and SHA-256 before publishing.
+- It never pushes commits or creates/moves tags; the anchor tag must already exist.
+- Older pipelines never replace newer ones; only older publisher-owned assets are
+  deleted after verification. Resource group `openvpn-github-main` serializes writers.
+
+Administrator setup:
+
+1. Keep the anchor tag `TAK.gov-Forge-CI-CD-Pipeline-Release` on a mirrored commit.
+2. Create a fine-grained GitHub token scoped only to `aegorsuch/weartak-plugin-openvpn`
+   with **Contents: read and write**. Add it in TAK.gov CI/CD settings as project
+   variable `OPENVPN_GITHUB_TOKEN` (masked, protected, hidden, no expansion). Never
+   share it in chat, issues or logs.
+
+Local validation: `python -m unittest discover -s ci/tests -v`.
+
 ## Licenses
 
 The plugin is GPLv3 (`LICENSE`). Third-party native sources and their licenses
