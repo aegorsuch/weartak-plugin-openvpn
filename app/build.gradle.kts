@@ -200,8 +200,24 @@ android {
         applicationId = "com.aitech.weartak.openvpn"
         minSdk = 34
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        // Same scheme as WearTAK and other plugins (WEARTAK-239): each CI pipeline gets a unique,
+        // increasing versionCode so published APKs upgrade in place (including via MDMs).
+        val baseVersionCode = 1
+        val baseVersionName = "1.0.0"
+        val ciPipelineIid = System.getenv("CI_PIPELINE_IID")?.let {
+            it.toIntOrNull() ?: throw GradleException("CI_PIPELINE_IID must be an integer.")
+        }
+        if (ciPipelineIid != null) {
+            if (ciPipelineIid !in 1..9999) {
+                throw GradleException("CI_PIPELINE_IID $ciPipelineIid is outside the versionCode pipeline range (1-9999).")
+            }
+            val sha = System.getenv("CI_COMMIT_SHORT_SHA") ?: "local"
+            versionCode = baseVersionCode * 10000 + ciPipelineIid
+            versionName = "$baseVersionName-p$ciPipelineIid+$sha"
+        } else {
+            versionCode = baseVersionCode
+            versionName = baseVersionName
+        }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         if (emulatorAbi != null) {
             ndk {
