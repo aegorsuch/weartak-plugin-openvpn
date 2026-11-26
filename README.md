@@ -47,11 +47,11 @@ The GitLab repository push-mirrors to `https://github.com/aegorsuch/weartak-plug
 
 ### Versioning
 
-The base version matches WearTAK 5.8.4 and must be updated when WearTAK changes.
-CI builds use versionCode `584 * 10000 + CI_PIPELINE_IID` and versionName
-`5.8.4-p<IID>+<short sha>`, so every pipeline APK upgrades in place. IIDs must be
+The base version matches WearTAK 5.9.0 and must be updated when WearTAK changes.
+CI builds use versionCode `590 * 10000 + CI_PIPELINE_IID` and versionName
+`5.9.0-p<IID>+<short sha>`, so every pipeline APK upgrades in place. IIDs must be
 between 1 and 9999; increase the base version before this range is exhausted.
-Local builds use `584` / `5.8.4`. The host only displays the plugin versionName.
+Local builds use `590` / `5.9.0`. The host only displays the plugin versionName.
 
 ### Rolling GitHub release
 

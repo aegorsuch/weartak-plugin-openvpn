@@ -202,8 +202,8 @@ android {
         targetSdk = 34
         // Same scheme as WearTAK and other plugins (WEARTAK-239): each CI pipeline gets a unique,
         // increasing versionCode so published APKs upgrade in place (including via MDMs).
-        val baseVersionCode = 584
-        val baseVersionName = "5.8.4"
+        val baseVersionCode = 590
+        val baseVersionName = "5.9.0"
         val ciPipelineIid = System.getenv("CI_PIPELINE_IID")?.let {
             it.toIntOrNull() ?: throw GradleException("CI_PIPELINE_IID must be an integer.")
         }

@@ -54,8 +54,8 @@ plugin_tests:
         "-PweartakPluginSdkAar=$SDK_AAR" \
         "-PweartakHostServicesSdkAar=$(dirname "$SDK_AAR")/verified-weartak-plugin-host-services-sdk-release.aar" \
         :app:assembleDebug :app:testDebugUnitTest :app:testReleaseUnitTest --console=plain
-      jq -e --argjson code "$((5840000 + CI_PIPELINE_IID))" \
-        --arg name "5.8.4-p${CI_PIPELINE_IID}+${CI_COMMIT_SHORT_SHA}" \
+      jq -e --argjson code "$((5900000 + CI_PIPELINE_IID))" \
+        --arg name "5.9.0-p${CI_PIPELINE_IID}+${CI_COMMIT_SHORT_SHA}" \
         '.elements | length == 1 and .[0].versionCode == $code and .[0].versionName == $name' \
         app/build/outputs/apk/debug/output-metadata.json > /dev/null
   artifacts:
