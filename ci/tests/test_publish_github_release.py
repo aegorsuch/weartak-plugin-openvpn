@@ -234,6 +234,15 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(api.items[0]["name"], "WearTAK-Plugin-OpenVPN-5.8.0.3-p12.apk")
         self.assertIn("5.8.0.3-p12+de139f69", api.release["body"])
 
+    def test_590_stamped_version_uses_plugin_asset_name(self):
+        self.metadata["elements"][0].update(versionName="5.9.0-p12+de139f69", versionCode=5900012)
+        self.write_metadata()
+        api = FakeGitHub()
+        self.publish(api)
+        self.assertEqual(api.release["name"], "TAK.gov Forge CI/CD Pipeline Release (5.9.0-p12)")
+        self.assertEqual(api.items[0]["name"], "WearTAK-Plugin-OpenVPN-5.9.0-p12.apk")
+        self.assertIn("5.9.0-p12+de139f69", api.release["body"])
+
     def test_pipeline_iid_normalizes_stale_version_metadata_suffix(self):
         self.metadata["elements"][0].update(versionName="5.8.0.3-p9+de139f69", versionCode=5830012)
         self.write_metadata()
