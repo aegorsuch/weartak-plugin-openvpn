@@ -10,11 +10,18 @@ APK from this repository is verified, the host module remains the release source
 
 ## Host compatibility
 
+- The renamed host `com.weartak.wearos` and existing `com.aitech.weartak_civ`
+  host variants are supported. The host must hold the signature-protected
+  `com.weartak.plugin.permission.BIND_PLUGIN` permission and match the calling
+  UID and declared host package.
 - Application ID `com.aitech.weartak.openvpn` and namespace `com.aitech.weartak_civ`
   are fixed; the host's provider registry pins this identity.
 - Release APKs must be signed with the WearTAK release certificate
   (SHA-256 `1579b600cd84e619e76a91c2db6b031938c999bc2aad926b9a51ec2b166d348d`)
   and be non-debuggable.
+- Google Play App Signing must use a signing certificate compatible with the
+  plugin's signature permission; an unrelated Play signing key prevents binding.
+  The Play app-signing certificate has not been verified here.
 - Builds compile against the pinned WearTAK plugin SDK and host-services SDK
   produced by `ci/prepare_pinned_plugin_sdk.sh` from host commit
   `5a6b6e9b3698d55c8971a87f7f889641aada2106`. The build verifies SDK and
