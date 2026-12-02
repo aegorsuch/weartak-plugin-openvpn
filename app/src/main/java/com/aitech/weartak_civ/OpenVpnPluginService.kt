@@ -27,6 +27,23 @@ import com.weartak.plugin.sdk.v3.aidl.IWearTakPluginHostControlV3
 import com.weartak.plugin.sdk.openvpn.v1.OpenVpnHostContract
 import java.util.concurrent.atomic.AtomicBoolean
 
+private val TRUSTED_HOST_PACKAGES = setOf(
+    "com.weartak.wearos",
+    "com.aitech.weartak_civ",
+    "com.aitech.weartak_civ.dev",
+    "com.aitech.weartak_civ.nearbyfixture",
+    "com.aitech.weartak_civ.ditto.diagnostics.fixture",
+)
+
+internal fun isTrustedHostCaller(
+    hostUid: Int,
+    hostPackage: String?,
+    callerUid: Int,
+    callerPackages: Collection<String>,
+): Boolean = hostUid == callerUid && hostPackage != null &&
+    hostPackage in TRUSTED_HOST_PACKAGES &&
+    hostPackage in callerPackages
+
 class OpenVpnPluginService : Service() {
     private val plugin = OpenVpnPluginBinder()
 
@@ -118,9 +135,7 @@ internal class OpenVpnPluginBinder : IWearTakPlugin.Stub() {
         val callerUid = Binder.getCallingUid()
         val callerPackages = OpenVpnPluginApplication.appContext.packageManager
             .getPackagesForUid(callerUid).orEmpty().toSet()
-        if (value.hostUid != callerUid || value.hostPackageName !in TRUSTED_HOST_PACKAGES ||
-            value.hostPackageName !in callerPackages
-        ) {
+        if (!isTrustedHostCaller(value.hostUid, value.hostPackageName, callerUid, callerPackages)) {
             throw SecurityException("OpenVPN plugin initialization requires the WearTAK host")
         }
         val services = OpenVpnHostContract.fromHostExtras(value.hostExtras)
@@ -401,11 +416,5 @@ internal class OpenVpnPluginBinder : IWearTakPlugin.Stub() {
     companion object {
         const val PLUGIN_PACKAGE = OpenVpnHostContract.PLUGIN_PACKAGE
         private const val TAG = "WearTAKOpenVPNPlugin"
-        private val TRUSTED_HOST_PACKAGES = setOf(
-            "com.aitech.weartak_civ",
-            "com.aitech.weartak_civ.dev",
-            "com.aitech.weartak_civ.nearbyfixture",
-            "com.aitech.weartak_civ.ditto.diagnostics.fixture",
-        )
     }
 }
