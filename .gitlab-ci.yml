@@ -19,6 +19,13 @@ variables:
   EXPECTED_SIGNER: "1579b600cd84e619e76a91c2db6b031938c999bc2aad926b9a51ec2b166d348d"
   GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
 
+cache:
+  key: "weartak-plugin-gradle-protected"
+  paths:
+    - .gradle/wrapper/
+    - .gradle/caches/
+  policy: pull-push
+
 stages:
   - test
   - build
@@ -101,7 +108,7 @@ signed_default_branch_build:
         --no-daemon --max-workers=2 -Pkotlin.compiler.execution.strategy=in-process \
         "-PweartakPluginSdkAar=$SDK_AAR" \
         "-PweartakHostServicesSdkAar=$(dirname "$SDK_AAR")/verified-weartak-plugin-host-services-sdk-release.aar" \
-        clean :app:assembleRelease :app:verifyReleaseSigning --console=plain
+        :app:assembleRelease :app:verifyReleaseSigning --console=plain
       APK="app/build/outputs/apk/release/app-release.apk"
       [ -f "$APK" ] || { echo "ERROR: Signed release APK missing"; exit 1; }
       APKANALYZER="/opt/android-sdk-linux/cmdline-tools/latest/bin/apkanalyzer"
