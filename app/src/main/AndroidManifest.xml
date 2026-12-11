@@ -18,13 +18,13 @@
         android:name=".OpenVpnPluginApplication"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
-        android:label="WearTAK OpenVPN"
+        android:label="WearTAK Plugin OpenVPN"
         android:icon="@android:drawable/ic_lock_lock"
         android:theme="@android:style/Theme.DeviceDefault">
         <activity
             android:name=".OpenVpnMainActivity"
             android:exported="true"
-            android:label="OpenVPN">
+            android:label="WearTAK Plugin OpenVPN">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
