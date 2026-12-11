@@ -87,7 +87,7 @@ internal class OpenVpnPluginBinder : IWearTakPlugin.Stub() {
 
     override fun getPluginInfo() = PluginInfoParcel(
         PLUGIN_PACKAGE,
-        "WearTAK OpenVPN",
+        "OpenVPN",
         BuildConfig.VERSION_NAME,
         PLUGIN_PACKAGE,
         "Optional OpenVPN tunnel and per-server TCP routing for WearTAK",
