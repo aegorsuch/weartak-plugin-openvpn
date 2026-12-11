@@ -18,7 +18,7 @@
         android:name=".OpenVpnPluginApplication"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
-        android:label="WearTAK Plugin OpenVPN"
+        android:label="OpenVPN"
         android:icon="@android:drawable/ic_lock_lock"
         android:theme="@android:style/Theme.DeviceDefault">
         <activity
