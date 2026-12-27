@@ -1,3 +1,4 @@
+import re
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -19,7 +20,25 @@ class HostCompatibilityManifestTest(unittest.TestCase):
         }.issubset(packages))
         service = manifest.find("./application/service[@%s='.OpenVpnPluginService']" % name)
         self.assertIsNotNone(service)
-        self.assertEqual("com.weartak.plugin.permission.BIND_PLUGIN", service.get(permission))
+        self.assertEqual("${pluginBindPermission}", service.get(permission))
+        self.assertIn(
+            "${pluginBindPermission}",
+            {permission.get(name) for permission in manifest.findall("./uses-permission")},
+        )
+
+        build_script_path = Path(__file__).resolve().parents[2] / "app" / "build.gradle.kts"
+        build_script = build_script_path.read_text(encoding="utf-8")
+        self.assertRegex(
+            build_script,
+            r'manifestPlaceholders\["pluginBindPermission"\]\s*=\s*'
+            r'"com\.weartak\.plugin\.permission\.BIND_PLUGIN"',
+        )
+        dev_variant = build_script.split('create("dev")', maxsplit=1)[1]
+        self.assertRegex(
+            dev_variant,
+            r'manifestPlaceholders\["pluginBindPermission"\]\s*=\s*'
+            r'"com\.weartak\.wearos\.dev\.permission\.BIND_PLUGIN"',
+        )
 
 
 if __name__ == "__main__":
