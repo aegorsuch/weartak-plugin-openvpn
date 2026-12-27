@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material.Chip
+import com.aitech.weartak_civ.OPENVPN_PLUGIN_PACKAGE
 import com.aitech.weartak_civ.OpenVpnPluginApplication
 import com.aitech.weartak_civ.OpenVpnPluginRuntime
 import com.aitech.weartak_civ.OpenVpnServerRoute
@@ -122,7 +123,7 @@ fun OpenVpnSettingsPage() {
                 servers = loadedServers
                 if (servers.any {
                         it.selectedProfileId != null &&
-                            it.selectedPluginPackage != C.PLUGIN_PACKAGE
+                            it.selectedPluginPackage != OPENVPN_PLUGIN_PACKAGE
                     }
                 ) {
                     feedback = "A previous OpenVPN route needs profile re-selection"
@@ -272,7 +273,7 @@ fun OpenVpnSettingsPage() {
                         },
                         label = {
                             ChipLabel(
-                                if (server.selectedPluginPackage == C.PLUGIN_PACKAGE &&
+                                if (server.selectedPluginPackage == OPENVPN_PLUGIN_PACKAGE &&
                                     server.selectedProfileId == profile.id
                                 ) "${profile.name} (OpenVPN selected)" else profile.name,
                             )

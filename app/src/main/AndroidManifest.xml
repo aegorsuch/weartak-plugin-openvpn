@@ -12,19 +12,19 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <uses-permission android:name="com.weartak.plugin.permission.BIND_PLUGIN" />
+    <uses-permission android:name="${pluginBindPermission}" />
 
     <application
         android:name=".OpenVpnPluginApplication"
         android:allowBackup="false"
         android:usesCleartextTraffic="false"
-        android:label="OpenVPN"
+        android:label="${pluginAppLabel}"
         android:icon="@android:drawable/ic_lock_lock"
         android:theme="@android:style/Theme.DeviceDefault">
         <activity
             android:name=".OpenVpnMainActivity"
             android:exported="true"
-            android:label="WearTAK Plugin OpenVPN">
+            android:label="${pluginActivityLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -33,7 +33,7 @@
         <service
             android:name=".OpenVpnPluginService"
             android:exported="true"
-            android:permission="com.weartak.plugin.permission.BIND_PLUGIN"
+            android:permission="${pluginBindPermission}"
             android:stopWithTask="false">
             <intent-filter>
                 <action android:name="com.weartak.plugin.action.PLUGIN_SERVICE" />

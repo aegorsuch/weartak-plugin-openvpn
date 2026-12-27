@@ -35,6 +35,8 @@ private val TRUSTED_HOST_PACKAGES = setOf(
     "com.aitech.weartak_civ.ditto.diagnostics.fixture",
 )
 
+internal val OPENVPN_PLUGIN_PACKAGE = BuildConfig.APPLICATION_ID
+
 internal fun isTrustedHostCaller(
     hostUid: Int,
     hostPackage: String?,
@@ -86,10 +88,10 @@ internal class OpenVpnPluginBinder : IWearTakPlugin.Stub() {
     @Volatile private var lifecycleState = PluginLifecycleState.BOUND
 
     override fun getPluginInfo() = PluginInfoParcel(
-        PLUGIN_PACKAGE,
+        OPENVPN_PLUGIN_PACKAGE,
         "OpenVPN",
         BuildConfig.VERSION_NAME,
-        PLUGIN_PACKAGE,
+        OPENVPN_PLUGIN_PACKAGE,
         "Optional OpenVPN tunnel and per-server TCP routing for WearTAK",
     )
 
@@ -131,7 +133,7 @@ internal class OpenVpnPluginBinder : IWearTakPlugin.Stub() {
 
     private fun initialize(init: PluginInitParcel?) = synchronized(initializeLock) {
         val value = requireNotNull(init) { "Plugin initialization data is required" }
-        require(value.pluginIdExpected == PLUGIN_PACKAGE) { "Unexpected plugin identity" }
+        require(value.pluginIdExpected == OPENVPN_PLUGIN_PACKAGE) { "Unexpected plugin identity" }
         val callerUid = Binder.getCallingUid()
         val callerPackages = OpenVpnPluginApplication.appContext.packageManager
             .getPackagesForUid(callerUid).orEmpty().toSet()
@@ -414,7 +416,6 @@ internal class OpenVpnPluginBinder : IWearTakPlugin.Stub() {
     }
 
     companion object {
-        const val PLUGIN_PACKAGE = OpenVpnHostContract.PLUGIN_PACKAGE
         private const val TAG = "WearTAKOpenVPNPlugin"
     }
 }

@@ -55,6 +55,47 @@ if (providers.environmentVariable("CI").isPresent && releaseBuildRequested) {
     }
 }
 
+val devSigningVariableNames = listOf(
+    "WEARTAK_DEV_KEYSTORE",
+    "WEARTAK_DEV_STORE_PASSWORD",
+    "WEARTAK_DEV_KEY_ALIAS",
+    "WEARTAK_DEV_KEY_PASSWORD",
+)
+val devSigningVariables = devSigningVariableNames.associateWith {
+    providers.environmentVariable(it)
+}
+val presentDevSigningVariables = devSigningVariables.filterValues { it.isPresent }
+if (presentDevSigningVariables.isNotEmpty() &&
+    presentDevSigningVariables.size != devSigningVariableNames.size
+) {
+    throw GradleException("Incomplete local Dev signing inputs.")
+}
+val devSigningConfigured = presentDevSigningVariables.size == devSigningVariableNames.size
+val devBuildRequested = gradle.startParameter.taskNames.any {
+    it.substringAfterLast(':') in setOf(
+        "assemble",
+        "assembleDev",
+        "build",
+        "bundle",
+        "packageDev",
+        "bundleDev",
+        "installDev",
+        "verifyDevSigning",
+    )
+}
+if (devBuildRequested) {
+    if (providers.environmentVariable("CI").isPresent) {
+        throw GradleException("WearTAK Dev builds must use the locally protected Dev signing key.")
+    }
+    if (!devSigningConfigured) {
+        throw GradleException("Load the local WearTAK Dev signing config before building the Dev variant.")
+    }
+    val keystore = file(devSigningVariables.getValue("WEARTAK_DEV_KEYSTORE").get())
+    if (!keystore.isAbsolute || !keystore.isFile) {
+        throw GradleException("WEARTAK_DEV_KEYSTORE must point to an existing absolute path.")
+    }
+}
+
 fun sha256(file: File): String {
     val digest = MessageDigest.getInstance("SHA-256")
     file.inputStream().use { input ->
@@ -200,6 +241,9 @@ android {
         applicationId = "com.aitech.weartak.openvpn"
         minSdk = 34
         targetSdk = 34
+        manifestPlaceholders["pluginBindPermission"] = "com.weartak.plugin.permission.BIND_PLUGIN"
+        manifestPlaceholders["pluginAppLabel"] = "OpenVPN"
+        manifestPlaceholders["pluginActivityLabel"] = "WearTAK Plugin OpenVPN"
         // Same scheme as WearTAK and other plugins (WEARTAK-239): each CI pipeline gets a unique,
         // increasing versionCode so published APKs upgrade in place (including via MDMs).
         val baseVersionCode = 590
@@ -236,6 +280,14 @@ android {
                 keyPassword = releaseSigningVariables.getValue("RELEASE_KEY_PASSWORD").get()
             }
         }
+        if (devSigningConfigured) {
+            create("wearTakDev") {
+                storeFile = file(devSigningVariables.getValue("WEARTAK_DEV_KEYSTORE").get())
+                storePassword = devSigningVariables.getValue("WEARTAK_DEV_STORE_PASSWORD").get()
+                keyAlias = devSigningVariables.getValue("WEARTAK_DEV_KEY_ALIAS").get()
+                keyPassword = devSigningVariables.getValue("WEARTAK_DEV_KEY_PASSWORD").get()
+            }
+        }
     }
 
     buildTypes {
@@ -246,6 +298,21 @@ android {
             } else {
                 null
             }
+        }
+        create("dev") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            isDebuggable = false
+            signingConfig = if (devSigningConfigured) {
+                signingConfigs.getByName("wearTakDev")
+            } else {
+                null
+            }
+            manifestPlaceholders["pluginBindPermission"] =
+                "com.weartak.wearos.dev.permission.BIND_PLUGIN"
+            manifestPlaceholders["pluginAppLabel"] = "OpenVPN Dev"
+            manifestPlaceholders["pluginActivityLabel"] = "WearTAK Plugin OpenVPN Dev"
         }
     }
 
@@ -417,5 +484,85 @@ tasks.register("verifyReleaseSigning") {
             }
             logger.lifecycle("Release APK is explicitly unsigned; no signing inputs were provided.")
         }
+    }
+}
+
+tasks.register("verifyDevSigning") {
+    dependsOn("assembleDev")
+
+    doLast {
+        val devApkDirectory = layout.buildDirectory.dir("outputs/apk/dev").get().asFile
+        val devApks = devApkDirectory.listFiles()
+            .orEmpty()
+            .filter { it.extension.equals("apk", ignoreCase = true) }
+        val devApk = devApks.singleOrNull { it.name == "app-dev.apk" }
+            ?: throw GradleException("Expected exactly one app-dev.apk Dev artifact.")
+
+        val windows = System.getProperty("os.name").startsWith("Windows", ignoreCase = true)
+        val sdkDirectory = androidComponents.sdkComponents.sdkDirectory.get().asFile
+        val apksignerName = if (windows) "apksigner.bat" else "apksigner"
+        val apksigner = sdkDirectory.resolve("build-tools")
+            .listFiles()
+            .orEmpty()
+            .sortedByDescending { it.name }
+            .map { it.resolve(apksignerName) }
+            .firstOrNull { it.isFile }
+            ?: throw GradleException("Android build-tools apksigner is unavailable.")
+        val analyzerName = if (windows) "apkanalyzer.bat" else "apkanalyzer"
+        val analyzer = sdkDirectory.resolve("cmdline-tools")
+            .listFiles()
+            .orEmpty()
+            .sortedByDescending { it.name }
+            .map { it.resolve("bin").resolve(analyzerName) }
+            .firstOrNull { it.isFile }
+            ?: throw GradleException("Android SDK apkanalyzer is unavailable.")
+
+        fun runTool(executable: File, vararg arguments: String): String {
+            val command = mutableListOf<String>()
+            if (windows) command.addAll(listOf("cmd.exe", "/c", executable.absolutePath))
+            else command.add(executable.absolutePath)
+            command.addAll(arguments)
+            val stdout = ByteArrayOutputStream()
+            val stderr = ByteArrayOutputStream()
+            val result = exec {
+                commandLine(command)
+                standardOutput = stdout
+                errorOutput = stderr
+                isIgnoreExitValue = true
+            }
+            if (result.exitValue != 0) {
+                throw GradleException("Dev APK verification tool failed.")
+            }
+            return stdout.toString("UTF-8")
+        }
+        val diagnostics = runTool(apksigner, "verify", "--print-certs", devApk.absolutePath)
+        val signers = Regex("Signer #\\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})")
+            .findAll(diagnostics)
+            .map { it.groupValues[1].lowercase() }
+            .toList()
+        if (signers != listOf("a3ed63aa088d53fcd0b5e3f2dabeda4cf06775bbaa0b5d29e4d4a286a16d4830")) {
+            throw GradleException("WearTAK Dev APK signer does not match the pinned Dev host certificate.")
+        }
+        if (runTool(analyzer, "manifest", "application-id", devApk.absolutePath).trim() !=
+            "com.aitech.weartak.openvpn.dev"
+        ) {
+            throw GradleException("WearTAK Dev APK does not use the required Dev package.")
+        }
+        if (runTool(analyzer, "manifest", "debuggable", devApk.absolutePath).trim() != "false") {
+            throw GradleException("WearTAK Dev APK must not be debuggable.")
+        }
+        val manifest = runTool(analyzer, "manifest", "print", devApk.absolutePath)
+        listOf(
+            "android:label=\"OpenVPN Dev\"",
+            "android:label=\"WearTAK Plugin OpenVPN Dev\"",
+            "android:permission=\"com.weartak.wearos.dev.permission.BIND_PLUGIN\"",
+            "com.weartak.wearos.dev.permission.BIND_PLUGIN",
+            "com.weartak.plugin.action.PLUGIN_SERVICE",
+        ).forEach { expected ->
+            if (!manifest.contains(expected)) {
+                throw GradleException("WearTAK Dev APK manifest is missing a required Dev catalog or service entry.")
+            }
+        }
+        logger.lifecycle("WearTAK Dev APK package, labels, service permission, action, and signer verified.")
     }
 }
